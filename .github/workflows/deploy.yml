@@ -1,0 +1,44 @@
+name: Deploy to Atthost
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Create deployment package
+      run: |
+        mkdir -p deploy
+        cp -r app.py templates static requirements.txt deploy/
+        # Tworzenie pustego pliku posts.json jeśli nie istnieje
+        touch deploy/posts.json
+        echo '[]' > deploy/posts.json
+    
+    - name: Deploy to Atthost via FTP
+      uses: SamKirkland/FTP-Deploy-Action@4.3.0
+      with:
+        server: ${{ secrets.FTP_SERVER }}
+        username: ${{ secrets.FTP_USERNAME }}
+        password: ${{ secrets.FTP_PASSWORD }}
+        server-dir: ${{ secrets.FTP_DIR }}
+        local-dir: ./deploy/
+        dangerous-clean-slate: false
+
